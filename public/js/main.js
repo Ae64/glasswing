@@ -678,7 +678,7 @@ function onboarding() {
 }
 
 // ---------- Login ----------
-function loginScreen() {
+function loginScreen(msg = '') {
   document.body.classList.add('signed-out');
   bf.hide(true);
   main.innerHTML = `<section class="login">
@@ -690,7 +690,7 @@ function loginScreen() {
       <input class="field" id="em" name="email" type="email" autocomplete="username" required>
       <label class="label" for="pw">Password</label>
       <input class="field" id="pw" name="password" type="password" autocomplete="current-password" required minlength="${DEMO ? 1 : 10}">
-      <p class="login-err" role="alert" hidden></p>
+      <p class="login-err" role="alert" ${msg ? '' : 'hidden'}>${esc(msg)}</p>
       <button class="pill-btn solid wide">Sign in</button>
     </form>
   </section>`;
@@ -705,9 +705,10 @@ function loginScreen() {
       document.body.classList.remove('signed-out');
       play('unlock');
       await start();
-    } catch {
+    } catch (ex) {
+      console.error(ex);
       fails++;
-      err.textContent = 'That didn’t work. Check your email and password.'; err.hidden = false;
+      err.textContent = /invalid login/i.test(ex?.message || '') ? 'Wrong email or password.' : 'That didn’t work: ' + (ex?.message || 'unknown error'); err.hidden = false;
       // Slow down repeated guesses (the server also rate-limits).
       await new Promise(r => setTimeout(r, Math.min(30000, 600 * 2 ** fails)));
       btn.disabled = false;
@@ -721,7 +722,7 @@ async function start() {
   if (!session) return loginScreen();
   store.uid = session.user.id;
   try { await store.refresh('boot'); }
-  catch (e) { toast('Couldn’t load your data. Check your connection.', { icon: 'x' }); return; }
+  catch (e) { console.error(e); await auth.signOut().catch(() => {}); return loginScreen('Signed in, but couldn’t load data: ' + (e?.message || 'check your connection')); }
   if (store.state.profile?.role === 'admin' || store.state.userId !== store.uid) { location.replace('admin.html'); return; }
   bf.hide(false);
   actions.syncTimeZone();

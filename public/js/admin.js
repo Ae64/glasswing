@@ -53,7 +53,7 @@ function loginView(msg = '') {
     const f = e.target, btn = qs('button', f), err = qs('.login-err', f);
     btn.disabled = true; err.hidden = true;
     try { await auth.signIn(f.email.value.trim(), f.password.value, 'admin'); f.password.value = ''; play('unlock'); await boot(); }
-    catch { fails++; err.textContent = 'That didn’t work.'; err.hidden = false; await new Promise(r => setTimeout(r, Math.min(30000, 800 * 2 ** fails))); btn.disabled = false; }
+    catch (ex) { console.error(ex); fails++; err.textContent = /invalid login/i.test(ex?.message || '') ? 'Wrong email or password.' : 'That didn’t work: ' + (ex?.message || 'unknown error'); err.hidden = false; await new Promise(r => setTimeout(r, Math.min(30000, 800 * 2 ** fails))); btn.disabled = false; }
   };
 }
 
@@ -361,4 +361,4 @@ async function simulate(kind) {
 }
 
 bindClickSounds();
-boot().catch(e => { console.error(e); toast('Couldn’t load. Check config.js and your connection.', { icon: 'x' }); });
+boot().catch(async e => { console.error(e); await auth.signOut().catch(() => {}); loginView('Signed in, but couldn’t load data: ' + (e?.message || 'check your connection')); });
