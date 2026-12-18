@@ -35,19 +35,6 @@ export const auth = {
     await sb.auth.signOut();
   },
   // ---- TOTP second factor (admin)
-  async mfaState() {
-    if (DEMO) return { current: 'aal2', next: 'aal2', factors: [] };
-    const { data, error } = await sb.auth.mfa.getAuthenticatorAssuranceLevel(); fail(error);
-    const { data: f } = await sb.auth.mfa.listFactors();
-    return { current: data.currentLevel, next: data.nextLevel, factors: (f?.totp || []).filter(x => x.status === 'verified') };
-  },
-  async mfaEnroll() {
-    const { data, error } = await sb.auth.mfa.enroll({ factorType: 'totp', friendlyName: 'Glasswing admin ' + Date.now() }); fail(error);
-    return { factorId: data.id, qr: data.totp.qr_code, secret: data.totp.secret };
-  },
-  async mfaVerify(factorId, code) {
-    const { error } = await sb.auth.mfa.challengeAndVerify({ factorId, code }); fail(error);
-  },
 };
 
 // ====================================================================== TABLE ACCESS

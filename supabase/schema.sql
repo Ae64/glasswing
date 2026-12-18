@@ -13,11 +13,10 @@ create table if not exists public.profiles (
   created_at timestamptz default now()
 );
 
--- Admin only counts with a second factor (TOTP) verified in this session.
+-- Admin: the signed-in account has the admin role.
 create or replace function public.is_admin() returns boolean
 language sql stable security definer set search_path = public as $$
-  select exists (select 1 from profiles where id = auth.uid() and role = 'admin')
-     and coalesce(auth.jwt() ->> 'aal', '') = 'aal2';
+  select exists (select 1 from profiles where id = auth.uid() and role = 'admin');
 $$;
 
 create or replace function public.user_id() returns uuid

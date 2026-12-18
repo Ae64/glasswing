@@ -1,4 +1,4 @@
-// Guide portal: sign in with password + authenticator code, then see and manage everything.
+// Guide portal: sign in with email and password, then see and manage everything.
 // Items made here are locked: the user can complete them but never edit, pause or remove them.
 import * as db from './db.js';
 import { auth, DEMO } from './db.js';
@@ -25,8 +25,6 @@ async function boot() {
   if (!s) return loginView();
   me = s.user;
   if (!DEMO) {
-    const m = await auth.mfaState();
-    if (m.current !== 'aal2') return m.factors.length ? mfaChallenge(m.factors[0].id) : mfaEnroll();
   }
   const mine = await db.list('profiles', { id: me.id });
   if (mine[0]?.role !== 'admin') { await auth.signOut(); return loginView('This account isn’t a guide account.'); }
@@ -57,35 +55,6 @@ function loginView(msg = '') {
     try { await auth.signIn(f.email.value.trim(), f.password.value, 'admin'); f.password.value = ''; play('unlock'); await boot(); }
     catch { fails++; err.textContent = 'That didn’t work.'; err.hidden = false; await new Promise(r => setTimeout(r, Math.min(30000, 800 * 2 ** fails))); btn.disabled = false; }
   };
-}
-
-function codeForm(intro, onCode) {
-  return { html: `<form class="login-card glass code-form">${intro}
-      <label class="label" for="code">6-digit code from your authenticator app</label>
-      <input class="field code" id="code" name="code" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]{6}" maxlength="6" required autofocus>
-      <p class="login-err" role="alert" hidden></p>
-      <button class="pill-btn solid wide">Verify</button>
-      <button type="button" class="pill-btn ghost wide" data-out>Sign out</button></form>`,
-    wire() {
-      const f = qs('.code-form');
-      qs('[data-out]', f).onclick = async () => { play('lock'); await auth.signOut(); setTimeout(() => location.reload(), 300); };
-      f.onsubmit = async (e) => {
-        e.preventDefault();
-        const err = qs('.login-err', f); err.hidden = true;
-        try { await onCode(f.code.value.trim()); play('unlock'); await boot(); }
-        catch { err.textContent = 'That code didn’t match. Try the newest one.'; err.hidden = false; f.code.value = ''; }
-      };
-    } };
-}
-async function mfaChallenge(factorId) {
-  const c = codeForm('', (code) => auth.mfaVerify(factorId, code));
-  centerCard(c.html); c.wire();
-}
-async function mfaEnroll() {
-  const { factorId, qr, secret } = await auth.mfaEnroll();
-  const c = codeForm(`<p class="soft">The guide account needs a second step. Scan this with an authenticator app (1Password, Google Authenticator, Authy…).</p>
-    <img class="qr" src="${esc(qr)}" alt="Authenticator QR code"><p class="tiny soft">Or enter: <code class="code">${esc(secret)}</code></p>`, (code) => auth.mfaVerify(factorId, code));
-  centerCard(c.html); c.wire();
 }
 
 // ====================================================================== data + render
