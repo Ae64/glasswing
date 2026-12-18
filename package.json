@@ -1,0 +1,11 @@
+{
+  "name": "glasswing",
+  "version": "0.2.0",
+  "private": true,
+  "description": "A gentle, glassy day companion with a guide portal. Static site (GitHub Pages) + Supabase.",
+  "type": "module",
+  "scripts": {
+    "start": "node dev-server.js"
+  },
+  "engines": { "node": ">=18" }
+}
