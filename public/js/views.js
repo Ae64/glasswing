@@ -61,7 +61,7 @@ export function upcoming(state, n = 3, now = new Date()) {
 export function highlights(state) {
   const up = upcoming(state);
   if (up.length) return { label: 'Coming up', html: up.map(x => `<li><span class="hl-dot soon"></span><span class="hl-t">${esc(x.title)}</span><small>${L.key(x.at) === L.todayKey() ? 'Today ' + L.fmtTime(x.at.toISOString()) : L.fmtDay(x.at, { weekday: 'short' }) + ' ' + L.fmtTime(x.at.toISOString())} · in ${L.fmtCountdown(x.at - Date.now())}</small></li>`).join('') };
-  const hl = highlights(state);
+  const recent = recentDone(state, 3);
   return { label: 'Recently done', html: recent.length ? recent.map(x => `<li><span class="hl-dot"></span><span class="hl-t">${esc(x.title)}</span><small>${L.fmtTime(x.at)}${L.key(x.at) !== L.todayKey() ? ' · ' + L.fmtDay(x.at, { weekday: 'short' }) : ''}</small></li>`).join('') : '<li class="hl-empty">Nothing yet</li>' };
 }
 
